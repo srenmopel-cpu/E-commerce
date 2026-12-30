@@ -1,16 +1,17 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+﻿import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-import { StoreHeader, StoreFooter } from "@/components/store/shell";
+import { StoreHeader, StoreFooter } from "@/components/store/store-shell";
 import { useCartHydration } from "@/hooks/useCartHydration";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -83,10 +84,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "FORME — Considered everyday living" },
+      { title: "Pel â€” Considered everyday living" },
       { name: "description", content: "Thoughtfully chosen pieces for everyday living." },
-      { name: "author", content: "FORME" },
-      { property: "og:title", content: "FORME — Considered everyday living" },
+      { name: "author", content: "Pel" },
+      { property: "og:title", content: "Pel â€” Considered everyday living" },
       { property: "og:description", content: "Thoughtfully chosen pieces for everyday living." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -126,14 +127,22 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   useCartHydration();
   const { queryClient } = Route.useRouteContext();
+  const isAdmin = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/admin"),
+  });
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <StoreHeader />
-      <Outlet />
-      <StoreFooter />
+      {isAdmin ? (
+        <Outlet />
+      ) : (
+        <>
+          <StoreHeader />
+          <Outlet />
+          <StoreFooter />
+        </>
+      )}
     </QueryClientProvider>
   );
 }
-

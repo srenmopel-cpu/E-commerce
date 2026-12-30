@@ -1,18 +1,19 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+﻿import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, ArrowRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { products } from "@/lib/products";
+import type { Product } from "@/lib/products";
 import { pageHead } from "@/lib/metadata";
-import { ProductGrid } from "@/components/store/catalog";
-import { Benefits } from "@/components/store/shell";
+import { ProductGrid } from "@/components/store/product-grid";
+import { Benefits } from "@/components/store/store-shell";
 import editorial from "@/assets/editorial.asset.json";
+import { fetchStoreProducts } from "@/lib/catalog-api";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       ...pageHead(
         "Everyday, well considered",
-        "Discover FORME: a thoughtful collection of beautiful pieces for everyday living.",
+        "Discover Pel: a thoughtful collection of beautiful pieces for everyday living.",
       ).meta,
       { property: "og:image", content: editorial.url },
       { name: "twitter:image", content: editorial.url },
@@ -22,8 +23,11 @@ export const Route = createFileRoute("/")({
 });
 function Home() {
   const [tab, setTab] = useState("Featured");
-  const selected = tab === "New arrivals" ? products.filter((p) => p.tags.includes("new")) : products;
-  const categories = [...new Set(products.map((p) => p.productType).filter(Boolean))];
+  const [storeProducts, setStoreProducts] = useState<Product[]>([]);
+  useEffect(() => { fetchStoreProducts().then(setStoreProducts).catch(() => {}); }, []);
+  const selected =
+    tab === "New arrivals" ? storeProducts.filter((product) => product.tags.includes("new")) : storeProducts;
+  const categories = [...new Set(storeProducts.map((p) => p.productType).filter(Boolean))];
   return (
     <main>
       <section className="home-hero">
@@ -37,7 +41,7 @@ function Home() {
             <span className="small-line" /> THE ART OF EVERYDAY
           </span>
           <h1>
-            FORME
+            Pel
             <span>
               Everyday,
               <br />
@@ -81,12 +85,13 @@ function Home() {
             </Link>
           </Button>
         </div>
-        <div className="collection-tabs">
-          {["Featured", "New arrivals", "Best sellers"].map((t) => (
+        <div className="collection-tabs" aria-label="Product collections">
+          {["Featured", "New arrivals"].map((t) => (
             <Button
               key={t}
               variant="ghost"
               className={t === tab ? "active" : ""}
+              aria-pressed={t === tab}
               onClick={() => setTab(t)}
             >
               {t}
@@ -96,8 +101,8 @@ function Home() {
         </div>
         <ProductGrid products={selected.slice(0, 4)} />
       </section>
-      <section className="editorial-band">
-        <span className="eyebrow">THE FORME PHILOSOPHY</span>
+      <section className="editorial-band" id="about">
+        <span className="eyebrow">THE Pel PHILOSOPHY</span>
         <h2>
           Not more things.
           <br />
@@ -105,7 +110,7 @@ function Home() {
         </h2>
         <p>
           We believe the things you surround yourself with should
-          <br className="desktop-break" /> be as thoughtful as the life you’re building.
+          <br className="desktop-break" /> be as thoughtful as the life youâ€™re building.
         </p>
         <Button asChild variant="outline">
           <Link to="/shop" search={{}}>
@@ -115,7 +120,7 @@ function Home() {
         </Button>
         <span className="editorial-mark">f.</span>
       </section>
-      <section className="collection-section">
+      <section className="collection-section" id="categories">
         <div className="section-heading">
           <div>
             <p className="eyebrow">FIND YOUR INSPIRATION</p>
@@ -141,11 +146,6 @@ function Home() {
             </Link>
           </div>
         )}
-      </section>
-      <section className="reviews-band">
-        <p className="eyebrow">YOUR STORIES, OUR INSPIRATION</p>
-        <h2>A place for your perspective.</h2>
-        <p>No reviews yet.</p>
       </section>
     </main>
   );
