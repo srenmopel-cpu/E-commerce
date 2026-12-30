@@ -36,6 +36,20 @@ const transactionRef = (order: Order) =>
     .slice(-10)
     .toUpperCase()}`;
 
+const formatVolume = (orders: Order[]) => {
+  const totals = new Map<string, number>();
+  for (const order of orders) {
+    const currency = order.total.currencyCode || "USD";
+    totals.set(currency, (totals.get(currency) ?? 0) + Number(order.total.amount));
+  }
+  if (!totals.size) return money({ amount: "0.00", currencyCode: "USD" });
+  return [...totals]
+    .map(([currencyCode, amount]) =>
+      money({ amount: amount.toFixed(2), currencyCode }),
+    )
+    .join(" · ");
+};
+
 function PaymentManagement() {
   const orders = useCartStore((state) => state.orders);
   const [loadError, setLoadError] = useState("");
@@ -74,9 +88,7 @@ function PaymentManagement() {
   const paidCount = orders.filter((order) => getStatus(order) === "Paid").length;
   const pendingCount = orders.filter((order) => getStatus(order) === "Pending").length;
   const refundCount = Object.values(refunds).filter((status) => status === "Requested").length;
-  const paidTotal = orders
-    .filter((order) => getStatus(order) === "Paid")
-    .reduce((sum, order) => sum + Number(order.total.amount), 0);
+  const paidOrders = orders.filter((order) => getStatus(order) === "Paid");
   const requestRefund = async (order: Order) => {
     try {
       await requestAdminRefund(order.id);
@@ -146,8 +158,12 @@ function PaymentManagement() {
           {loadError && <p className="product-form-error" role="alert">{loadError}</p>}
           <div className="product-summary payment-summary">
             <div>
+              <span>Total volume</span>
+              <strong>{formatVolume(orders)}</strong>
+            </div>
+            <div>
               <span>Paid volume</span>
-              <strong>{money({ amount: paidTotal.toFixed(2), currencyCode: "USD" })}</strong>
+              <strong>{formatVolume(paidOrders)}</strong>
             </div>
             <div>
               <span>Payments received</span>
@@ -165,7 +181,7 @@ function PaymentManagement() {
           <div className="payment-demo-note">
             <CreditCard size={16} />
             <span>
-              <strong>Database payment records</strong> â€” online checkout is not connected to a
+              <strong>Database payment records</strong> — online checkout is not connected to a
               payment provider. No card details are collected or stored. Verify payments and process
               refunds with your provider before updating records.
             </span>
@@ -177,7 +193,7 @@ function PaymentManagement() {
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search order, customer, or referenceâ€¦"
+                  placeholder="Search order, customer, or reference…"
                   aria-label="Search payments"
                 />
                 {query && (
@@ -309,7 +325,7 @@ function PaymentManagement() {
                 <p className="admin-eyebrow">PAYMENT DETAILS</p>
                 <h2 id="payment-detail-title">{transactionRef(selected)}</h2>
                 <span className="order-subtext">
-                  {selected.id} Â· {dateLabel(selected.createdAt)}
+                  {selected.id} · {dateLabel(selected.createdAt)}
                 </span>
               </div>
               <button

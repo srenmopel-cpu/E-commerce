@@ -3,7 +3,6 @@ package com.ecommerce.backend.orders;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -42,8 +41,7 @@ public class StoreOrder {
     @Column(length = 1000)
     private String shippingAddress;
 
-    @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "LONGTEXT")
     private String itemsJson;
 
     protected StoreOrder() {}
